@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import MakerCredit from './MakerCredit';
 import SettingsPanel from './SettingsPanel';
 import { trackPageview } from './analytics';
+import { genderForPoint } from './gender';
 import { appendHistory, getInitialState, persistState } from './storage';
 import type { AppState, Settings, Team } from './types';
 
@@ -13,12 +14,6 @@ const stopPropagation = (fn: () => void) => (e: React.SyntheticEvent) => {
 };
 
 const teamLabel = (team: Team) => (team === 'red' ? 'Team A' : 'Team B');
-
-const currentGender = (pattern: string, totalPoints: number): string | null => {
-  const cleaned = pattern.toUpperCase().replace(/[^FM]/g, '');
-  if (!cleaned) return null;
-  return cleaned[totalPoints % cleaned.length] ?? null;
-};
 
 const ScorePanel = ({
   color,
@@ -182,7 +177,8 @@ const App = () => {
 
   const total = state.red + state.blue;
   const { settings } = state;
-  const gender = settings.sport === 'ultimate' ? currentGender(settings.genderPattern, total) : null;
+  const gender =
+    settings.sport === 'ultimate' ? genderForPoint(settings.genderPattern, total) : null;
   const switchEvery = settings.switchEvery;
   const isSwitchPoint =
     settings.sport === 'volleyball' && switchEvery > 0 && total > 0 && total % switchEvery === 0;
@@ -226,11 +222,13 @@ const App = () => {
       {/* Sport overlays */}
       {gender && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-          <div className="flex min-w-[5.5rem] flex-col items-center gap-0.5 rounded-2xl bg-black/40 px-5 py-3 shadow-lg backdrop-blur-md">
+          <div className="flex min-w-[6rem] flex-col items-center gap-0.5 rounded-2xl bg-black/40 px-5 py-3 shadow-lg backdrop-blur-md">
             <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/65">
               Gender
             </span>
-            <span className="text-4xl font-black leading-none tracking-wide text-white">{gender}</span>
+            <span className="text-5xl font-black leading-none tracking-tight text-white tabular-nums">
+              {gender.label}
+            </span>
             <span className="font-mono text-[10px] tracking-[0.24em] text-white/50">
               {settings.genderPattern}
             </span>

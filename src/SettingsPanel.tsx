@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { genderSequencePreview } from './gender';
 import type { HistoryEntry, Settings, Sport } from './types';
 import { normalizeGenderPattern } from './storage';
 
@@ -240,7 +241,7 @@ const SettingsPanel = ({
               <div>
                 <h3 className="text-base font-semibold">Ultimate</h3>
                 <p className="mt-1 text-sm text-white/50">
-                  Set the repeating gender ratio for each point. Example <span className="font-mono text-white/75">FMMF</span> becomes FMMFFMMF…
+                  Set the repeating gender ratio. Pattern letters repeat each point; the slot always starts on 2 (e.g. <span className="font-mono text-white/75">FMMF</span> → F2 M1 M2 F1…).
                 </p>
               </div>
 
@@ -261,13 +262,13 @@ const SettingsPanel = ({
                   className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-3 font-mono text-lg tracking-[0.35em] uppercase outline-none focus:border-white/40"
                   aria-label="Gender pattern"
                 />
-                <p className="text-xs text-white/40">Letters F and M only. Pattern repeats for every point.</p>
+                <p className="text-xs text-white/40">Letters F and M only. First point is always …2.</p>
               </label>
 
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.16em] text-white/40">Preview</p>
-                <p className="mt-2 font-mono text-base tracking-[0.2em] text-white/85">
-                  {normalizeGenderPattern(settings.genderPattern).repeat(3).slice(0, 12)}…
+                <p className="mt-2 font-mono text-sm tracking-wide text-white/85">
+                  {genderSequencePreview(normalizeGenderPattern(settings.genderPattern))}…
                 </p>
               </div>
             </div>
