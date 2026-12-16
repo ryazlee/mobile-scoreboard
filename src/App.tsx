@@ -15,51 +15,8 @@ const stopPropagation = (fn: () => void) => (e: React.SyntheticEvent) => {
 
 const teamLabel = (team: Team) => (team === 'red' ? 'Team A' : 'Team B');
 
-const ScorePanel = ({
-  color,
-  score,
-  onClick,
-}: {
-  color: string;
-  score: number;
-  onClick: () => void;
-}) => (
-  <div
-    className="flex-1 flex items-center justify-center transition-[filter] duration-200 cursor-pointer select-none active:brightness-90"
-    style={{ backgroundColor: color }}
-    onClick={onClick}
-  >
-    <span className="text-[35vw] landscape:text-[20vw] font-black text-white tabular-nums drop-shadow-2xl">
-      {score}
-    </span>
-  </div>
-);
-
-const ControlButton = ({
-  children,
-  onClick,
-  className = '',
-  'aria-label': ariaLabel,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  className?: string;
-  'aria-label'?: string;
-}) => (
-  <button
-    type="button"
-    aria-label={ariaLabel}
-    className={`inline-flex min-h-10 min-w-10 items-center justify-center px-3 py-2 text-white/90 font-semibold text-xs tracking-[0.16em] transition-opacity duration-150 hover:opacity-100 active:opacity-60 ${className}`}
-    onClick={stopPropagation(onClick)}
-  >
-    {children}
-  </button>
-);
-
-const MinusGlyph = () => <span aria-hidden="true" className="block h-0.5 w-5 rounded-full bg-white/90" />;
-
 const GearGlyph = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
       d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
       stroke="currentColor"
@@ -74,9 +31,50 @@ const GearGlyph = () => (
   </svg>
 );
 
+const ScorePanel = ({
+  color,
+  score,
+  onScore,
+  onDecrement,
+}: {
+  color: string;
+  score: number;
+  onScore: () => void;
+  onDecrement: () => void;
+}) => {
+  const [bumpKey, setBumpKey] = useState(0);
+  const prevScore = useRef(score);
+
+  useEffect(() => {
+    if (prevScore.current !== score) {
+      prevScore.current = score;
+      setBumpKey((k) => k + 1);
+    }
+  }, [score]);
+
+  return (
+    <div className="score-panel" style={{ backgroundColor: color }} onClick={onScore}>
+      <span key={bumpKey} className={`score-value${bumpKey > 0 ? ' is-bump' : ''}`}>
+        {score}
+      </span>
+      <button
+        type="button"
+        className="score-minus"
+        aria-label="Decrease score"
+        onClick={stopPropagation(onDecrement)}
+      >
+        −
+      </button>
+    </div>
+  );
+};
+
 const App = () => {
   const [state, setState] = useState<AppState>(getInitialState);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [landscape, setLandscape] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(orientation: landscape)').matches,
+  );
   const tapTimeoutRef = useRef<number | null>(null);
   const tappedTeamRef = useRef<Team | null>(null);
 
@@ -87,6 +85,14 @@ const App = () => {
   useEffect(() => {
     persistState(state);
   }, [state]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape)');
+    const onChange = () => setLandscape(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -187,99 +193,73 @@ const App = () => {
       ? (switchEvery - (total % switchEvery)) % switchEvery || switchEvery
       : null;
 
-  const containerClass = `relative flex h-dvh w-dvw overflow-hidden select-none touch-none ${
-    state.swapped ? 'flex-col-reverse landscape:flex-row-reverse' : 'flex-col landscape:flex-row'
-  }`;
+  const boardClass = [
+    'board relative flex h-dvh w-dvw overflow-hidden select-none touch-none',
+    landscape ? 'is-landscape' : '',
+    state.swapped ? 'is-swapped flex-col-reverse landscape:flex-row-reverse' : 'flex-col landscape:flex-row',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div className={containerClass}>
+    <div className={boardClass}>
       <ScorePanel
         color={settings.redColor}
         score={state.red}
-        onClick={() => handleScoreTap('red')}
+        onScore={() => handleScoreTap('red')}
+        onDecrement={() => updateScore('red', -1)}
       />
       <ScorePanel
         color={settings.blueColor}
         score={state.blue}
-        onClick={() => handleScoreTap('blue')}
+        onScore={() => handleScoreTap('blue')}
+        onDecrement={() => updateScore('blue', -1)}
       />
 
-      {/* Top controls */}
-      <div className="absolute top-6 inset-x-0 px-4 z-10 flex items-start justify-between pointer-events-none">
-        <ControlButton
-          onClick={() => setSettingsOpen(true)}
-          className="pointer-events-auto rounded-full bg-black/25 backdrop-blur-sm"
+      <div className="board-seam" aria-hidden="true" />
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-3 pt-[max(1rem,env(safe-area-inset-top))] safe-area">
+        <button
+          type="button"
+          className="ghost-btn pointer-events-auto"
           aria-label="Open settings"
+          onClick={stopPropagation(() => setSettingsOpen(true))}
         >
           <GearGlyph />
-        </ControlButton>
-
-        <ControlButton onClick={reset} className="pointer-events-auto text-[11px] rounded-full bg-black/25 backdrop-blur-sm">
-          RESET
-        </ControlButton>
+        </button>
+        <button
+          type="button"
+          className="ghost-btn pointer-events-auto"
+          onClick={stopPropagation(swap)}
+        >
+          Swap
+        </button>
+        <button
+          type="button"
+          className="ghost-btn pointer-events-auto"
+          onClick={stopPropagation(reset)}
+        >
+          Reset
+        </button>
       </div>
 
-      {/* Sport overlays */}
       {gender && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-          <div className="flex min-w-[6rem] flex-col items-center gap-0.5 rounded-2xl bg-black/40 px-5 py-3 shadow-lg backdrop-blur-md">
-            <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/65">
-              Gender
-            </span>
-            <span className="text-5xl font-black leading-none tracking-tight text-white tabular-nums">
-              {gender.label}
-            </span>
-            <span className="font-mono text-[10px] tracking-[0.24em] text-white/50">
-              {settings.genderPattern}
-            </span>
+          <div className="sport-chip">
+            <span className="sport-chip__label">Gender</span>
+            <span className="sport-chip__value">{gender.label}</span>
+            <span className="sport-chip__meta">{settings.genderPattern}</span>
           </div>
         </div>
       )}
 
       {settings.sport === 'volleyball' && switchEvery > 0 && (
-        <div className="pointer-events-none absolute left-1/2 top-20 z-10 -translate-x-1/2 landscape:top-auto landscape:bottom-24">
-          <div
-            className={`rounded-full px-4 py-2 text-center backdrop-blur-md transition ${
-              isSwitchPoint
-                ? 'bg-amber-400/95 text-zinc-950 shadow-lg shadow-amber-500/30'
-                : 'bg-black/30 text-white/80'
-            }`}
-          >
-            {isSwitchPoint ? (
-              <span className="text-xs font-black uppercase tracking-[0.2em]">Switch sides</span>
-            ) : (
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
-                Switch in {pointsToSwitch} pt{pointsToSwitch === 1 ? '' : 's'}
-              </span>
-            )}
+        <div className="pointer-events-none absolute left-1/2 top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))] z-10 -translate-x-1/2 landscape:top-auto landscape:bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4rem))]">
+          <div className={`switch-hint${isSwitchPoint ? ' is-alert' : ''}`}>
+            {isSwitchPoint ? 'Switch sides' : `Switch in ${pointsToSwitch}`}
           </div>
         </div>
       )}
-
-      {/* Bottom Floating Control Dock */}
-      <div className="absolute inset-x-0 bottom-6 px-4 z-10 flex justify-center safe-area">
-        <div className="flex items-center gap-7 rounded-full bg-black/25 px-2 py-1 backdrop-blur-sm">
-          <ControlButton
-            onClick={() => updateScore(state.swapped ? 'blue' : 'red', -1)}
-            className="px-4 py-3"
-            aria-label="Decrease left score"
-          >
-            <MinusGlyph />
-          </ControlButton>
-
-          <ControlButton onClick={swap} className="text-[11px]">
-            SWAP
-          </ControlButton>
-
-          <ControlButton
-            onClick={() => updateScore(state.swapped ? 'red' : 'blue', -1)}
-            className="px-4 py-3"
-            aria-label="Decrease right score"
-          >
-            <MinusGlyph />
-          </ControlButton>
-        </div>
-      </div>
 
       <MakerCredit />
 

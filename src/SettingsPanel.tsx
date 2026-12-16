@@ -83,13 +83,9 @@ const SettingsPanel = ({
   };
 
   return (
-    <div
-      className="absolute inset-0 z-40 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
-      onClick={handleClose}
-      role="presentation"
-    >
+    <div className="sheet-scrim" onClick={handleClose} role="presentation">
       <div
-        className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-zinc-950 text-white shadow-2xl"
+        className="sheet"
         onClick={stop}
         role="dialog"
         aria-modal="true"
@@ -99,14 +95,14 @@ const SettingsPanel = ({
           <h2 className="text-lg font-semibold tracking-wide">Settings</h2>
           <button
             type="button"
-            className="rounded-full px-3 py-1.5 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+            className="px-2 py-1.5 text-sm font-semibold tracking-wide text-white/60 transition hover:text-white"
             onClick={handleClose}
           >
             Done
           </button>
         </div>
 
-        <div className="flex gap-1 border-b border-white/10 px-3 pt-2">
+        <div className="flex gap-1 border-b border-white/10 px-2 pt-1">
           {(
             [
               ['general', 'General'],
@@ -117,8 +113,10 @@ const SettingsPanel = ({
             <button
               key={id}
               type="button"
-              className={`flex-1 rounded-t-xl px-3 py-2.5 text-sm font-semibold tracking-wide transition ${
-                tab === id ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white/80'
+              className={`flex-1 px-3 py-3 text-sm font-semibold tracking-wide transition ${
+                tab === id
+                  ? 'border-b-2 border-white text-white'
+                  : 'border-b-2 border-transparent text-white/45 hover:text-white/75'
               }`}
               onClick={() => setTab(id)}
             >
@@ -129,9 +127,9 @@ const SettingsPanel = ({
 
         <div className="overflow-y-auto px-5 py-5">
           {tab === 'general' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <section className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">Sport</h3>
+                <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/40">Sport</h3>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -142,10 +140,8 @@ const SettingsPanel = ({
                     <button
                       key={id}
                       type="button"
-                      className={`rounded-2xl border px-3 py-3 text-sm font-semibold transition ${
-                        settings.sport === id
-                          ? 'border-white/40 bg-white/15 text-white'
-                          : 'border-white/10 bg-white/5 text-white/65 hover:bg-white/10'
+                      className={`sheet-section py-3 text-sm font-semibold transition ${
+                        settings.sport === id ? 'border-white/35 bg-white/10 text-white' : 'text-white/60'
                       }`}
                       onClick={() => setSport(id)}
                     >
@@ -156,32 +152,32 @@ const SettingsPanel = ({
               </section>
 
               <section className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">Side colors</h3>
-                <label className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/40">Side colors</h3>
+                <label className="sheet-section flex items-center justify-between gap-4">
                   <span className="text-sm font-medium text-white/85">Team A</span>
                   <input
                     type="color"
                     value={settings.redColor}
                     onChange={(e) => setColor('redColor', e.target.value, false)}
                     onBlur={(e) => setColor('redColor', e.target.value, true)}
-                    className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent"
+                    className="h-10 w-14 cursor-pointer rounded border-0 bg-transparent"
                     aria-label="Team A color"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <label className="sheet-section flex items-center justify-between gap-4">
                   <span className="text-sm font-medium text-white/85">Team B</span>
                   <input
                     type="color"
                     value={settings.blueColor}
                     onChange={(e) => setColor('blueColor', e.target.value, false)}
                     onBlur={(e) => setColor('blueColor', e.target.value, true)}
-                    className="h-10 w-14 cursor-pointer rounded-lg border-0 bg-transparent"
+                    className="h-10 w-14 cursor-pointer rounded border-0 bg-transparent"
                     aria-label="Team B color"
                   />
                 </label>
               </section>
 
-              <p className="text-xs leading-relaxed text-white/40">
+              <p className="text-xs leading-relaxed text-white/35">
                 Scores, settings, and history sync to the URL and this device so you can share or reload the same board.
               </p>
             </div>
@@ -191,15 +187,15 @@ const SettingsPanel = ({
             <div className="space-y-5">
               <div>
                 <h3 className="text-base font-semibold">Volleyball</h3>
-                <p className="mt-1 text-sm text-white/50">
+                <p className="mt-1 text-sm text-white/45">
                   Remind teams to switch sides after every N points combined.
                 </p>
               </div>
 
-              <label className="block space-y-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-4">
+              <label className="sheet-section block space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-medium text-white/85">Switch every</span>
-                  <span className="text-sm tabular-nums text-white/55">
+                  <span className="text-sm tabular-nums text-white/50">
                     {settings.switchEvery === 0 ? 'Off' : `${settings.switchEvery} pts`}
                   </span>
                 </div>
@@ -214,14 +210,14 @@ const SettingsPanel = ({
                   onKeyUp={(e) => setSwitchEvery(Number((e.target as HTMLInputElement).value), true)}
                   className="w-full accent-white"
                 />
-                <div className="flex justify-between text-[11px] uppercase tracking-wider text-white/35">
+                <div className="flex justify-between text-[11px] uppercase tracking-wider text-white/30">
                   <span>Off</span>
                   <span>7</span>
                   <span>21</span>
                 </div>
               </label>
 
-              <label className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+              <label className="sheet-section flex items-center justify-between gap-3">
                 <span className="text-sm font-medium text-white/85">Exact value</span>
                 <input
                   type="number"
@@ -230,7 +226,7 @@ const SettingsPanel = ({
                   value={settings.switchEvery}
                   onChange={(e) => setSwitchEvery(Number(e.target.value), false)}
                   onBlur={(e) => setSwitchEvery(Number(e.target.value), true)}
-                  className="w-20 rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-right text-sm tabular-nums outline-none focus:border-white/40"
+                  className="w-20 border border-white/15 bg-black/40 px-3 py-2 text-right text-sm tabular-nums outline-none focus:border-white/40"
                 />
               </label>
             </div>
@@ -240,12 +236,13 @@ const SettingsPanel = ({
             <div className="space-y-5">
               <div>
                 <h3 className="text-base font-semibold">Ultimate</h3>
-                <p className="mt-1 text-sm text-white/50">
-                  Set the repeating gender ratio. Pattern letters repeat each point; the slot always starts on 2 (e.g. <span className="font-mono text-white/75">FMMF</span> → F2 M1 M2 F1…).
+                <p className="mt-1 text-sm text-white/45">
+                  Set the repeating gender ratio. Pattern letters repeat each point; the slot always starts on 2 (e.g.{' '}
+                  <span className="font-mono text-white/70">FMMF</span> → F2 M1 M2 F1…).
                 </p>
               </div>
 
-              <label className="block space-y-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-4">
+              <label className="sheet-section block space-y-2">
                 <span className="text-sm font-medium text-white/85">Gender pattern</span>
                 <input
                   type="text"
@@ -259,14 +256,14 @@ const SettingsPanel = ({
                   }}
                   placeholder="FMMF"
                   spellCheck={false}
-                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-3 font-mono text-lg tracking-[0.35em] uppercase outline-none focus:border-white/40"
+                  className="w-full border border-white/15 bg-black/40 px-3 py-3 font-mono text-lg tracking-[0.35em] uppercase outline-none focus:border-white/40"
                   aria-label="Gender pattern"
                 />
-                <p className="text-xs text-white/40">Letters F and M only. First point is always …2.</p>
+                <p className="text-xs text-white/35">Letters F and M only. First point is always …2.</p>
               </label>
 
-              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.16em] text-white/40">Preview</p>
+              <div className="sheet-section">
+                <p className="text-[0.7rem] uppercase tracking-[0.16em] text-white/35">Preview</p>
                 <p className="mt-2 font-mono text-sm tracking-wide text-white/85">
                   {genderSequencePreview(normalizeGenderPattern(settings.genderPattern))}…
                 </p>
@@ -279,12 +276,12 @@ const SettingsPanel = ({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-semibold">History</h3>
-                  <p className="mt-1 text-sm text-white/50">Points, swaps, resets, and setting changes.</p>
+                  <p className="mt-1 text-sm text-white/45">Points, swaps, resets, and setting changes.</p>
                 </div>
                 {history.length > 0 && (
                   <button
                     type="button"
-                    className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/70 transition hover:bg-white/10"
+                    className="border border-white/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/65 transition hover:bg-white/5"
                     onClick={() => {
                       if (confirm('Clear history?')) onClearHistory();
                     }}
@@ -295,27 +292,22 @@ const SettingsPanel = ({
               </div>
 
               {history.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/40">
+                <p className="border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/35">
                   No interactions yet. Tap the board to start scoring.
                 </p>
               ) : (
                 <ul className="space-y-2">
                   {history.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3"
-                    >
+                    <li key={entry.id} className="sheet-section">
                       <div className="flex items-start justify-between gap-3">
                         <span className="text-sm font-semibold text-white/90">
                           {ACTION_LABELS[entry.action] ?? entry.action}
                         </span>
-                        <span className="shrink-0 text-[11px] tabular-nums text-white/40">
+                        <span className="shrink-0 text-[11px] tabular-nums text-white/35">
                           {formatTime(entry.at)}
                         </span>
                       </div>
-                      {entry.detail && (
-                        <p className="mt-1 text-sm text-white/55">{entry.detail}</p>
-                      )}
+                      {entry.detail && <p className="mt-1 text-sm text-white/50">{entry.detail}</p>}
                     </li>
                   ))}
                 </ul>
