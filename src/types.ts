@@ -37,8 +37,8 @@ export interface AppState {
 
 export const DEFAULT_SETTINGS: Settings = {
   sport: 'volleyball',
-  redColor: '#f43f5e',
-  blueColor: '#0ea5e9',
+  redColor: '#e11d2e',
+  blueColor: '#1d4ed8',
   switchEvery: 7,
   genderPattern: 'FMMF',
 };
