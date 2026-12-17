@@ -17,15 +17,11 @@ const teamLabel = (team: Team) => (team === 'red' ? 'Team A' : 'Team B');
 
 const GearGlyph = () => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="3.1" stroke="currentColor" strokeWidth="1.9" />
     <path
-      d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
+      d="M19.4 13a7.9 7.9 0 0 0 0-2l1.8-1.4-1.7-2.9-2.1.5a8 8 0 0 0-1.5-.9l-.4-2.2h-3.4l-.4 2.2c-.5.2-1 .5-1.5.9l-2.1-.5-1.7 2.9L5.8 11a7.9 7.9 0 0 0 0 2l-1.8 1.4 1.7 2.9 2.1-.5c.5.4 1 .7 1.5.9l.4 2.2h3.4l.4-2.2c.5-.2 1-.5 1.5-.9l2.1.5 1.7-2.9L19.4 13Z"
       stroke="currentColor"
-      strokeWidth="1.8"
-    />
-    <path
-      d="M19.4 13.5a7.8 7.8 0 0 0 .05-1.5l1.7-1.3-1.6-2.8-2 .5a7.6 7.6 0 0 0-1.3-.8l-.4-2.1h-3.2l-.4 2.1c-.45.2-.88.47-1.28.78l-2-.5-1.6 2.8 1.7 1.3c-.03.5-.03 1 0 1.5l-1.7 1.3 1.6 2.8 2-.5c.4.31.83.58 1.28.78l.4 2.1h3.2l.4-2.1c.45-.2.88-.47 1.28-.78l2 .5 1.6-2.8-1.7-1.3Z"
-      stroke="currentColor"
-      strokeWidth="1.4"
+      strokeWidth="1.5"
       strokeLinejoin="round"
     />
   </svg>
@@ -218,29 +214,32 @@ const App = () => {
 
       <div className="board-seam" aria-hidden="true" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between px-3 pt-[max(1rem,env(safe-area-inset-top))] safe-area">
+      <div className="board-toolbar pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 pt-[max(0.85rem,env(safe-area-inset-top))] safe-area">
         <button
           type="button"
-          className="ghost-btn pointer-events-auto"
+          className="settings-btn pointer-events-auto"
           aria-label="Open settings"
           onClick={stopPropagation(() => setSettingsOpen(true))}
         >
           <GearGlyph />
+          <span className="settings-btn__label">Settings</span>
         </button>
-        <button
-          type="button"
-          className="ghost-btn pointer-events-auto"
-          onClick={stopPropagation(swap)}
-        >
-          Swap
-        </button>
-        <button
-          type="button"
-          className="ghost-btn pointer-events-auto"
-          onClick={stopPropagation(reset)}
-        >
-          Reset
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="ghost-btn ghost-btn--chip pointer-events-auto"
+            onClick={stopPropagation(swap)}
+          >
+            Swap
+          </button>
+          <button
+            type="button"
+            className="ghost-btn ghost-btn--chip pointer-events-auto"
+            onClick={stopPropagation(reset)}
+          >
+            Reset
+          </button>
+        </div>
       </div>
 
       {gender && (
