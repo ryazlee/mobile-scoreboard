@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { genderSequencePreview } from './gender';
 import type { HistoryEntry, Settings, Sport } from './types';
 import { normalizeGenderPattern } from './storage';
 
-type Tab = 'general' | 'sport' | 'history';
+type Tab = 'sport' | 'board' | 'history';
 
 const ACTION_LABELS: Record<HistoryEntry['action'], string> = {
   score_up: 'Point +',
@@ -13,6 +13,32 @@ const ACTION_LABELS: Record<HistoryEntry['action'], string> = {
   settings: 'Settings',
   clear_history: 'History cleared',
 };
+
+const SPORT_OPTIONS: Array<{
+  id: Sport;
+  label: string;
+  blurb: string;
+}> = [
+  {
+    id: 'volleyball',
+    label: 'Volleyball',
+    blurb: 'Shows a reminder when it’s time to switch sides.',
+  },
+  {
+    id: 'ultimate',
+    label: 'Ultimate',
+    blurb: 'Shows the next gender ratio callout on the board.',
+  },
+];
+
+const SWITCH_PRESETS = [0, 5, 7, 10, 15, 21] as const;
+
+const GENDER_PRESETS = [
+  { pattern: 'FMMF', label: 'F2 start', hint: 'Common mixed' },
+  { pattern: 'MFMF', label: 'M2 start', hint: 'Alternate' },
+  { pattern: 'FFMM', label: 'FFMM', hint: 'Two then two' },
+  { pattern: 'MMFF', label: 'MMFF', hint: 'Two then two' },
+] as const;
 
 const formatTime = (at: number): string => {
   try {
@@ -45,7 +71,33 @@ const SettingsPanel = ({
   onChangeSettings: (next: Settings, detail?: string) => void;
   onClearHistory: () => void;
 }) => {
-  const [tab, setTab] = useState<Tab>('general');
+  const [tab, setTab] = useState<Tab>('sport');
+
+  const commitPattern = () => {
+    const genderPattern = normalizeGenderPattern(settings.genderPattern);
+    if (genderPattern === settings.genderPattern) return;
+    onChangeSettings({ ...settings, genderPattern }, `Gender pattern → ${genderPattern}`);
+  };
+
+  const handleClose = () => {
+    commitPattern();
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      const genderPattern = normalizeGenderPattern(settings.genderPattern);
+      if (genderPattern !== settings.genderPattern) {
+        onChangeSettings({ ...settings, genderPattern }, `Gender pattern → ${genderPattern}`);
+      }
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose, onChangeSettings, settings]);
 
   if (!open) return null;
 
@@ -71,16 +123,17 @@ const SettingsPanel = ({
     onChangeSettings({ ...settings, genderPattern: raw.toUpperCase().replace(/[^FM]/g, '') });
   };
 
-  const commitPattern = () => {
-    const genderPattern = normalizeGenderPattern(settings.genderPattern);
-    if (genderPattern === settings.genderPattern) return;
-    onChangeSettings({ ...settings, genderPattern }, `Gender pattern → ${genderPattern}`);
+  const applyPattern = (raw: string, log: boolean) => {
+    const genderPattern = normalizeGenderPattern(raw);
+    onChangeSettings(
+      { ...settings, genderPattern },
+      log ? `Gender pattern → ${genderPattern}` : undefined,
+    );
   };
 
-  const handleClose = () => {
-    commitPattern();
-    onClose();
-  };
+  const preview = genderSequencePreview(normalizeGenderPattern(settings.genderPattern), 4).split(' ').filter(Boolean);
+  const switchLabel =
+    settings.switchEvery === 0 ? 'Off' : `Every ${settings.switchEvery} combined points`;
 
   return (
     <div className="sheet-scrim" onClick={handleClose} role="presentation">
@@ -91,33 +144,32 @@ const SettingsPanel = ({
         aria-modal="true"
         aria-label="Scoreboard settings"
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <h2 className="text-lg font-semibold tracking-wide">Settings</h2>
-          <button
-            type="button"
-            className="px-2 py-1.5 text-sm font-semibold tracking-wide text-white/60 transition hover:text-white"
-            onClick={handleClose}
-          >
+        <div className="sheet-grab" aria-hidden="true" />
+
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 pb-4 pt-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-wide">Settings</h2>
+            <p className="mt-0.5 text-sm text-white/45">Sport rules, colors, and history</p>
+          </div>
+          <button type="button" className="sheet-done" onClick={handleClose}>
             Done
           </button>
         </div>
 
-        <div className="flex gap-1 border-b border-white/10 px-2 pt-1">
+        <div className="sheet-tabs" role="tablist" aria-label="Settings sections">
           {(
             [
-              ['general', 'General'],
               ['sport', 'Sport'],
+              ['board', 'Board'],
               ['history', 'History'],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
-              className={`flex-1 px-3 py-3 text-sm font-semibold tracking-wide transition ${
-                tab === id
-                  ? 'border-b-2 border-white text-white'
-                  : 'border-b-2 border-transparent text-white/45 hover:text-white/75'
-              }`}
+              role="tab"
+              aria-selected={tab === id}
+              className={`sheet-tab${tab === id ? ' is-active' : ''}`}
               onClick={() => setTab(id)}
             >
               {label}
@@ -125,53 +177,195 @@ const SettingsPanel = ({
           ))}
         </div>
 
-        <div className="overflow-y-auto px-5 py-5">
-          {tab === 'general' && (
-            <div className="space-y-5">
+        <div className="overflow-y-auto overscroll-contain px-5 py-5">
+          {tab === 'sport' && (
+            <div className="space-y-6">
               <section className="space-y-3">
-                <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/40">Sport</h3>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      ['volleyball', 'Volleyball'],
-                      ['ultimate', 'Ultimate'],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`sheet-section py-3 text-sm font-semibold transition ${
-                        settings.sport === id ? 'border-white/35 bg-white/10 text-white' : 'text-white/60'
-                      }`}
-                      onClick={() => setSport(id)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                <div>
+                  <h3 className="sheet-heading">What are you playing?</h3>
+                  <p className="sheet-help">Pick a sport to change what shows on the board.</p>
+                </div>
+                <div className="grid gap-2">
+                  {SPORT_OPTIONS.map((option) => {
+                    const selected = settings.sport === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={`sport-choice${selected ? ' is-selected' : ''}`}
+                        onClick={() => setSport(option.id)}
+                        aria-pressed={selected}
+                      >
+                        <span className="sport-choice__title">{option.label}</span>
+                        <span className="sport-choice__blurb">{option.blurb}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
+              {settings.sport === 'volleyball' && (
+                <section className="space-y-3">
+                  <div>
+                    <h3 className="sheet-heading">Side switch reminder</h3>
+                    <p className="sheet-help">
+                      After this many total points (both teams), the board flashes “Switch sides.”
+                    </p>
+                  </div>
+
+                  <div className="sheet-section space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-medium text-white/85">Reminder</span>
+                      <span className="text-sm font-semibold tabular-nums text-white/70">{switchLabel}</span>
+                    </div>
+
+                    <div className="preset-row">
+                      {SWITCH_PRESETS.map((value) => {
+                        const selected = settings.switchEvery === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            className={`preset-chip${selected ? ' is-selected' : ''}`}
+                            onClick={() => setSwitchEvery(value, true)}
+                            aria-pressed={selected}
+                          >
+                            {value === 0 ? 'Off' : value}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="stepper">
+                      <button
+                        type="button"
+                        className="stepper__btn"
+                        aria-label="Decrease switch interval"
+                        onClick={() => setSwitchEvery(Math.max(0, settings.switchEvery - 1), true)}
+                      >
+                        −
+                      </button>
+                      <span className="stepper__value">
+                        {settings.switchEvery === 0 ? 'Off' : `${settings.switchEvery} pts`}
+                      </span>
+                      <button
+                        type="button"
+                        className="stepper__btn"
+                        aria-label="Increase switch interval"
+                        onClick={() => setSwitchEvery(Math.min(99, settings.switchEvery + 1), true)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {settings.sport === 'ultimate' && (
+                <section className="space-y-3">
+                  <div>
+                    <h3 className="sheet-heading">Gender ratio pattern</h3>
+                    <p className="sheet-help">
+                      Letters repeat each point. The first point always ends in 2 — for example
+                      FMMF shows F2, then M1, M2, F1.
+                    </p>
+                  </div>
+
+                  <div className="sheet-section space-y-4">
+                    <div className="preset-row">
+                      {GENDER_PRESETS.map((preset) => {
+                        const selected =
+                          normalizeGenderPattern(settings.genderPattern) === preset.pattern;
+                        return (
+                          <button
+                            key={preset.pattern}
+                            type="button"
+                            className={`preset-chip preset-chip--wide${selected ? ' is-selected' : ''}`}
+                            onClick={() => applyPattern(preset.pattern, true)}
+                            aria-pressed={selected}
+                          >
+                            <span className="preset-chip__main">{preset.pattern}</span>
+                            <span className="preset-chip__sub">{preset.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <label className="block space-y-2">
+                      <span className="text-sm font-medium text-white/85">Custom pattern</span>
+                      <input
+                        type="text"
+                        value={settings.genderPattern}
+                        onChange={(e) => setPatternDraft(e.target.value)}
+                        onBlur={commitPattern}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                        }}
+                        placeholder="FMMF"
+                        spellCheck={false}
+                        className="sheet-input font-mono text-lg tracking-[0.35em] uppercase"
+                        aria-label="Gender pattern"
+                      />
+                      <p className="text-xs text-white/40">Use F and M only.</p>
+                    </label>
+
+                    <div>
+                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-white/40">
+                        On the board
+                      </p>
+                      <div className="preview-pills" aria-label="Gender sequence preview">
+                        {preview.map((label, index) => (
+                          <span key={`${label}-${index}`} className={`preview-pill${index === 0 ? ' is-next' : ''}`}>
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-white/40">Highlighted pill is the next point.</p>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
+          {tab === 'board' && (
+            <div className="space-y-5">
               <section className="space-y-3">
-                <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-white/40">Side colors</h3>
-                <label className="sheet-section flex items-center justify-between gap-4">
-                  <span className="text-sm font-medium text-white/85">Team A</span>
+                <div>
+                  <h3 className="sheet-heading">Side colors</h3>
+                  <p className="sheet-help">Team A is the first side. Team B is the other.</p>
+                </div>
+                <label className="color-row">
+                  <span className="color-row__meta">
+                    <span className="color-row__swatch" style={{ backgroundColor: settings.redColor }} />
+                    <span>
+                      <span className="block text-sm font-semibold text-white/90">Team A</span>
+                      <span className="block text-xs text-white/40">{settings.redColor}</span>
+                    </span>
+                  </span>
                   <input
                     type="color"
                     value={settings.redColor}
                     onChange={(e) => setColor('redColor', e.target.value, false)}
                     onBlur={(e) => setColor('redColor', e.target.value, true)}
-                    className="h-10 w-14 cursor-pointer rounded border-0 bg-transparent"
+                    className="color-row__input"
                     aria-label="Team A color"
                   />
                 </label>
-                <label className="sheet-section flex items-center justify-between gap-4">
-                  <span className="text-sm font-medium text-white/85">Team B</span>
+                <label className="color-row">
+                  <span className="color-row__meta">
+                    <span className="color-row__swatch" style={{ backgroundColor: settings.blueColor }} />
+                    <span>
+                      <span className="block text-sm font-semibold text-white/90">Team B</span>
+                      <span className="block text-xs text-white/40">{settings.blueColor}</span>
+                    </span>
+                  </span>
                   <input
                     type="color"
                     value={settings.blueColor}
                     onChange={(e) => setColor('blueColor', e.target.value, false)}
                     onBlur={(e) => setColor('blueColor', e.target.value, true)}
-                    className="h-10 w-14 cursor-pointer rounded border-0 bg-transparent"
+                    className="color-row__input"
                     aria-label="Team B color"
                   />
                 </label>
@@ -183,105 +377,17 @@ const SettingsPanel = ({
             </div>
           )}
 
-          {tab === 'sport' && settings.sport === 'volleyball' && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-base font-semibold">Volleyball</h3>
-                <p className="mt-1 text-sm text-white/45">
-                  Remind teams to switch sides after every N points combined.
-                </p>
-              </div>
-
-              <label className="sheet-section block space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-white/85">Switch every</span>
-                  <span className="text-sm tabular-nums text-white/50">
-                    {settings.switchEvery === 0 ? 'Off' : `${settings.switchEvery} pts`}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={21}
-                  step={1}
-                  value={settings.switchEvery}
-                  onChange={(e) => setSwitchEvery(Number(e.target.value), false)}
-                  onPointerUp={(e) => setSwitchEvery(Number((e.target as HTMLInputElement).value), true)}
-                  onKeyUp={(e) => setSwitchEvery(Number((e.target as HTMLInputElement).value), true)}
-                  className="w-full accent-white"
-                />
-                <div className="flex justify-between text-[11px] uppercase tracking-wider text-white/30">
-                  <span>Off</span>
-                  <span>7</span>
-                  <span>21</span>
-                </div>
-              </label>
-
-              <label className="sheet-section flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-white/85">Exact value</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={99}
-                  value={settings.switchEvery}
-                  onChange={(e) => setSwitchEvery(Number(e.target.value), false)}
-                  onBlur={(e) => setSwitchEvery(Number(e.target.value), true)}
-                  className="w-20 border border-white/15 bg-black/40 px-3 py-2 text-right text-sm tabular-nums outline-none focus:border-white/40"
-                />
-              </label>
-            </div>
-          )}
-
-          {tab === 'sport' && settings.sport === 'ultimate' && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-base font-semibold">Ultimate</h3>
-                <p className="mt-1 text-sm text-white/45">
-                  Set the repeating gender ratio. Pattern letters repeat each point; the slot always starts on 2 (e.g.{' '}
-                  <span className="font-mono text-white/70">FMMF</span> → F2 M1 M2 F1…).
-                </p>
-              </div>
-
-              <label className="sheet-section block space-y-2">
-                <span className="text-sm font-medium text-white/85">Gender pattern</span>
-                <input
-                  type="text"
-                  value={settings.genderPattern}
-                  onChange={(e) => setPatternDraft(e.target.value)}
-                  onBlur={commitPattern}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  placeholder="FMMF"
-                  spellCheck={false}
-                  className="w-full border border-white/15 bg-black/40 px-3 py-3 font-mono text-lg tracking-[0.35em] uppercase outline-none focus:border-white/40"
-                  aria-label="Gender pattern"
-                />
-                <p className="text-xs text-white/35">Letters F and M only. First point is always …2.</p>
-              </label>
-
-              <div className="sheet-section">
-                <p className="text-[0.7rem] uppercase tracking-[0.16em] text-white/35">Preview</p>
-                <p className="mt-2 font-mono text-sm tracking-wide text-white/85">
-                  {genderSequencePreview(normalizeGenderPattern(settings.genderPattern))}…
-                </p>
-              </div>
-            </div>
-          )}
-
           {tab === 'history' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-semibold">History</h3>
-                  <p className="mt-1 text-sm text-white/45">Points, swaps, resets, and setting changes.</p>
+                  <h3 className="sheet-heading">History</h3>
+                  <p className="sheet-help">Points, swaps, resets, and setting changes.</p>
                 </div>
                 {history.length > 0 && (
                   <button
                     type="button"
-                    className="border border-white/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/65 transition hover:bg-white/5"
+                    className="sheet-secondary"
                     onClick={() => {
                       if (confirm('Clear history?')) onClearHistory();
                     }}
